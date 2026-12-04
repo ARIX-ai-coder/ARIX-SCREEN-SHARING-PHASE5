@@ -14,7 +14,7 @@
 
 ## Overview
 
-**ARIX Screen Sharing** is an experimental screen-sharing project by **ARIX AI CODER**. It is designed to let a user share an Android device's screen with a laptop or desktop browser using a pairing code.
+**ARIX Screen Sharing** is an experimental screen-sharing project by **ARIX AI CODER**. It is designed to let a user share an Android device's screen with a laptop or desktop browser using a temporary pairing code.
 
 The project is being developed with a focus on a straightforward connection flow, a clean black-and-gold interface, and useful controls for viewing a phone screen on a larger display.
 
@@ -30,6 +30,8 @@ The project is being developed with a focus on a straightforward connection flow
 
 ![ARIX Screen Sharing connection and pairing screen](Screenshot_20261204_145741_com.arix.screenshare.jpg)
 
+The repository keeps the earlier app screenshots as project history. The pairing-code display may look different across development builds.
+
 ## Project links
 
 | Resource | Link |
@@ -40,14 +42,16 @@ The project is being developed with a focus on a straightforward connection flow
 ## Current capabilities
 
 - Android-to-browser screen-sharing workflow.
-- Pairing flow using a unique connection code.
+- Pairing flow using a temporary connection code.
+- The pairing code is intended to expire after the countdown shown in the app.
+- Android screen-capture permission must be approved by the device user before screen sharing can begin.
 - Browser-based receiver for viewing the shared phone screen.
 - FastAPI backend served with Uvicorn.
 - Docker-based deployment configuration for Render.
 - Black-and-gold ARIX visual identity.
 - Remote-control interface work is experimental and may vary by device/build.
 
-Availability and behavior can differ by Android version, browser, network conditions and the build being tested.
+Availability and behavior can differ by Android version, browser, network conditions and the build being tested. Code expiry and session authorization should be verified against the exact deployed backend version.
 
 ## Technology
 
@@ -66,12 +70,13 @@ The Android client implementation and its dependencies are included in the sourc
 
 1. Open the ARIX Screen Sharing web receiver on a computer.
 2. Start the sharing flow in the Android app.
-3. Use the pairing code shown by the app to connect the receiver.
-4. Approve Android's screen-capture permission when prompted.
-5. View the shared screen in the browser.
-6. End the session from the app when screen sharing is no longer needed.
+3. Generate a temporary pairing code in the app.
+4. Enter the code in the receiver while it is still valid.
+5. Approve Android's screen-capture permission prompt on the phone.
+6. View the shared screen in the browser.
+7. End the session from the app when screen sharing is no longer needed.
 
-The exact screens and labels may change between development builds.
+The pairing code's displayed expiry time and Android's screen-capture approval are separate safeguards: the code is used for pairing, while Android permission controls whether the app can capture the phone screen. The exact screens and labels may change between development builds.
 
 ## Run the backend
 
@@ -103,6 +108,7 @@ Screen sharing can expose notifications, messages, files and other private infor
 
 - Start a session only when you intend to share your screen.
 - Share the pairing code only with the person or computer you trust.
+- Treat a pairing code as private while it is active; do not publish a live code in screenshots or public posts.
 - Review Android's screen-capture permission prompt before approving.
 - Stop sharing when you finish.
 - Do not use this development build to access another person's device or information without their clear permission.
