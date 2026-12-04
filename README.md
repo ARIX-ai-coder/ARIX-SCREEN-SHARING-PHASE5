@@ -20,6 +20,16 @@ The project is being developed with a focus on a straightforward connection flow
 
 > **Project status:** Active development. Features, performance, compatibility and security are still being improved. This repository should not be treated as a production-ready remote-access product.
 
+## App screenshots
+
+### ARIX Android app — Home screen
+
+![ARIX Screen Sharing Android home screen](Screenshot_20261204_145733_com.arix.screenshare.jpg)
+
+### ARIX Android app — Connection and pairing screen
+
+![ARIX Screen Sharing connection and pairing screen](Screenshot_20261204_145741_com.arix.screenshare.jpg)
+
 ## Project links
 
 | Resource | Link |
