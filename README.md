@@ -26,11 +26,15 @@ The project is being developed with a focus on a straightforward connection flow
 
 ![ARIX Screen Sharing Android home screen](Screenshot_20261204_145733_com.arix.screenshare.jpg)
 
-### ARIX Android app — Connection and pairing screen
+### ARIX Android app — Previous connection screen
 
-![ARIX Screen Sharing connection and pairing screen](Screenshot_20261204_145741_com.arix.screenshare.jpg)
+![ARIX Screen Sharing previous connection screen](Screenshot_20261204_145741_com.arix.screenshare.jpg)
 
-The repository keeps the earlier app screenshots as project history. The pairing-code display may look different across development builds.
+### ARIX Android app — Pairing code generated
+
+![ARIX Screen Sharing generated pairing code screen](ARIX_pairing_code_redacted.jpg)
+
+The earlier screenshots are retained to show the project's interface history. The latest screenshot demonstrates the pairing-code generation state. The code has been obscured for public sharing.
 
 ## Project links
 
@@ -43,7 +47,7 @@ The repository keeps the earlier app screenshots as project history. The pairing
 
 - Android-to-browser screen-sharing workflow.
 - Pairing flow using a temporary connection code.
-- The pairing code is intended to expire after the countdown shown in the app.
+- The app displays a countdown for the pairing code.
 - Android screen-capture permission must be approved by the device user before screen sharing can begin.
 - Browser-based receiver for viewing the shared phone screen.
 - FastAPI backend served with Uvicorn.
@@ -76,7 +80,7 @@ The Android client implementation and its dependencies are included in the sourc
 6. View the shared screen in the browser.
 7. End the session from the app when screen sharing is no longer needed.
 
-The pairing code's displayed expiry time and Android's screen-capture approval are separate safeguards: the code is used for pairing, while Android permission controls whether the app can capture the phone screen. The exact screens and labels may change between development builds.
+The pairing code and Android's screen-capture approval serve different purposes: the code is used for pairing, while Android permission controls whether the app can capture the phone screen. The exact screens and labels may change between development builds.
 
 ## Run the backend
 
@@ -108,7 +112,7 @@ Screen sharing can expose notifications, messages, files and other private infor
 
 - Start a session only when you intend to share your screen.
 - Share the pairing code only with the person or computer you trust.
-- Treat a pairing code as private while it is active; do not publish a live code in screenshots or public posts.
+- Keep pairing codes private while they are active; public screenshots should not reveal a usable code.
 - Review Android's screen-capture permission prompt before approving.
 - Stop sharing when you finish.
 - Do not use this development build to access another person's device or information without their clear permission.
