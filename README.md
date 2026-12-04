@@ -36,6 +36,14 @@ The project is being developed with a focus on a straightforward connection flow
 
 The earlier screenshots are retained to show the project's interface history. The latest screenshot demonstrates the pairing-code generation state. The code has been obscured for public sharing.
 
+## Documentation
+
+| Guide | What it covers |
+| --- | --- |
+| [User Guide](docs/USER_GUIDE.md) | Phone-to-browser pairing flow, Android capture permission and privacy checklist |
+| [Backend Setup](docs/BACKEND_SETUP.md) | Local backend startup and the verified Docker/Render configuration |
+| [Troubleshooting](docs/TROUBLESHOOTING.md) | Pairing, screen viewing, connection and deployment checks |
+
 ## Project links
 
 | Resource | Link |
