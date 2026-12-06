@@ -31,21 +31,9 @@ The project is being developed with a focus on a straightforward connection flow
 
 > **Project status:** Active development. Features, performance, compatibility and security are still being improved. This repository should not be treated as a production-ready remote-access product.
 
-## App screenshots
+## App walkthrough
 
-### ARIX Android app — Home screen
-
-![ARIX Screen Sharing Android home screen](Screenshot_20261204_145733_com.arix.screenshare.jpg)
-
-### ARIX Android app — Previous connection screen
-
-![ARIX Screen Sharing previous connection screen](Screenshot_20261204_145741_com.arix.screenshare.jpg)
-
-### ARIX Android app — Pairing code generated
-
-![ARIX Screen Sharing generated pairing code screen](ARIX_pairing_code_redacted.jpg)
-
-The earlier screenshots are retained to show the project's interface history. The latest screenshot demonstrates the pairing-code generation state. The code has been obscured for public sharing.
+![ARIX Screen Sharing — app walkthrough](ARIX_Tutorial_Flow.png)
 
 ## Documentation
 
