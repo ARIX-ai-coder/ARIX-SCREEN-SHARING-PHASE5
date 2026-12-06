@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://arix-screen-sharing.onrender.com/sitemap.xml
+Sitemap: https://arix-ai-coder.github.io/ARIX-SCREEN-SHARING-PHASE5/sitemap.xml
