@@ -4,6 +4,8 @@ on:
     branches: [main]
     paths:
       - 'index.html'
+      - 'robots.txt'
+      - 'sitemap.xml'
       - '.nojekyll'
       - '.github/workflows/deploy-website.yml'
   workflow_dispatch:
