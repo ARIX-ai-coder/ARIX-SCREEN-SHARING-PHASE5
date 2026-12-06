@@ -33,7 +33,7 @@ The project is being developed with a focus on a straightforward connection flow
 
 ## App walkthrough
 
-![ARIX Screen Sharing — app walkthrough](ARIX_Tutorial_Flow.png)
+![ARIX Screen Sharing — app walkthrough](ARIX%20Screen%20Sharing%20Tutorial%20Flow.png)
 
 ## Documentation
 
