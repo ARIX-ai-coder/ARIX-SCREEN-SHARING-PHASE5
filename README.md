@@ -12,6 +12,17 @@
 
 ---
 
+## Download Android APK
+
+**Latest debug build:** [Download from GitHub Actions](https://github.com/ARIX-ai-coder/ARIX-SCREEN-SHARING-PHASE5/actions/runs/47482258696)
+
+1. Open the GitHub Actions run linked above.
+2. Scroll to the **Artifacts** section at the bottom.
+3. Download **ARIX-SCREEN-SHARING-REMOTE-CONTROL-debug-apk**.
+4. Extract the downloaded ZIP file to get `app-debug.apk`.
+
+> The APK is currently published as a GitHub Actions artifact (about 26.6 MB), not committed as a binary in the source tree. GitHub Actions artifacts expire after the retention period shown by GitHub. This is a development/debug build, not a production release.
+
 ## Overview
 
 **ARIX Screen Sharing** is an experimental screen-sharing project by **ARIX AI CODER**. It is designed to let a user share an Android device's screen with a laptop or desktop browser using a temporary pairing code.
