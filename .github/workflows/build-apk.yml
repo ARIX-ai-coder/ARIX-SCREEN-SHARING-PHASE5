@@ -23,6 +23,14 @@ jobs:
           echo "=== TEST SOURCE FILES ==="
           find ARIX_SCREEN_SHARING/android/app/src/test -type f 2>/dev/null | sort || true
 
+      - name: Export Android integration source for review
+        run: |
+          for file in MainActivity.kt SignalingClient.kt RemoteControlAccessibilityService.kt ScreenShareService.kt ScreenSender.kt; do
+            path="ARIX_SCREEN_SHARING/android/app/src/main/java/com/arix/screenshare/$file"
+            echo "===== $path ====="
+            sed -n '1,320p' "$path"
+          done
+
       - name: Set up Java
         uses: actions/setup-java@v4
         with:
