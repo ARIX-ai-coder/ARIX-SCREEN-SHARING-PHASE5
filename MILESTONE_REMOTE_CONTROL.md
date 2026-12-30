@@ -1,19 +1,31 @@
-# ARIX Screen Sharing — Milestone 6 (Remote Control Preview)
+# ARIX Screen Sharing — Milestone 10: ARIX Fluid consent protocol foundation
 
-## Included in this source build
-- Browser creates a WebRTC data channel with the Android sender.
-- The computer can request control; Android posts a notification and requires a separate phone-side review.
-- Tap, scroll and text insertion are accepted only after explicit phone approval and only while the peer connection is live.
-- Android Accessibility Service is opt-in and must be enabled manually in Android Settings. Text is inserted only into the currently focused editable field.
-- Control is revoked when the peer disconnects, renegotiates, or screen sharing stops. The Android foreground notification keeps a Stop sharing action.
-- WebRTC data channels use DTLS encryption in transit. The existing WebRTC video track uses DTLS-SRTP. Signaling uses WSS when the hosted site is HTTPS. This is not an independently audited E2EE/security certification.
+## Implemented in the backend
+- Receiver can send a remote-control request to the paired screen-sharing phone.
+- Server creates a one-time request ID and forwards the request to the sender.
+- Only the sender role can approve or deny a matching pending request.
+- Control input messages are rejected until approval is recorded.
+- Only the sender role can revoke an active grant.
+- A pending request or active grant is cleared when either peer disconnects.
+- Repeated requests while pending or granted are rejected.
+- Consent events and control messages travel over the authenticated signaling WebSocket.
 
-## Important test status
-This source has not yet been compiled or tested on a physical Android device. Test the generated APK on your own phone before relying on remote control. Verify that deny works, approval works, the Stop button revokes control, and disconnect revokes control.
+## Critical integration status
+This is the **backend protocol foundation only**. It does not by itself make Android touch control work. The Android sender must display a clear request UI, require the phone owner's explicit acceptance, show a persistent active-control indicator, and locally enforce the grant before invoking Android Accessibility actions. The controller client must send supported input events through this protocol. Those Android/client integrations and physical-device tests remain pending.
 
-## Limitations
-- Remote text input uses Android Accessibility `ACTION_SET_TEXT` on the focused editable node; it is not arbitrary hardware-key injection.
-- Some apps intentionally block accessibility interaction or screen capture.
-- Tap coordinates and scrolling need calibration across different aspect ratios and display scaling.
-- Receiver feedback adjusts the video sender bitrate within the selected quality preset. Capture resolution and frame rate still use the selected preset; adaptive resolution/FPS is not implemented yet.
-- TURN configuration is still needed for reliable connections across restrictive networks.
+## Required Android-side safeguards
+- User-visible accept and reject controls; no automatic approval.
+- Android Accessibility Service remains opt-in through system Settings.
+- Sender-side code independently checks the active grant before every interaction.
+- Stop/revoke immediately disables input and clears pending requests.
+- No interaction with protected system UI or apps that disallow accessibility actions.
+- Keep the screen-sharing notification and a clear stop action visible.
+
+## Next implementation stages
+1. Android sender permission UI + active/revoked state handling.
+2. Controller UI and typed input event transport.
+3. Screen metrics/orientation reporting and coordinate calibration.
+4. Physical Android-to-Android tests across display sizes and Android versions.
+
+## Test scope
+Backend unit tests verify request, approval, denial, input gating, sender-only revoke, and disconnect revocation. These tests do not verify actual Android touch dispatch or phone-to-phone behaviour.
