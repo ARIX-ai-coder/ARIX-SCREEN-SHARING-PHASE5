@@ -3,10 +3,12 @@ on:
   push:
     branches: [main]
     paths:
+      - '*.py'
       - '*.zip'
       - '.github/workflows/backend-tests.yml'
   pull_request:
     paths:
+      - '*.py'
       - '*.zip'
       - '.github/workflows/backend-tests.yml'
   workflow_dispatch:
@@ -20,20 +22,18 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
-      - name: Extract application source
+      - name: Extract web assets required by backend app
         run: |
           unzip -oq "ARIX_SCREEN_SHARING_REMOTE_CONTROL_SOURCE (2).zip"
-          test -f ARIX_SCREEN_SHARING/main.py
-          test -f ARIX_SCREEN_SHARING/test_signaling.py
+          test -d ARIX_SCREEN_SHARING/web
+          cp -a ARIX_SCREEN_SHARING/web ./web
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
           python-version: '3.12'
       - name: Install dependencies
-        working-directory: ARIX_SCREEN_SHARING
         run: |
           python -m pip install --upgrade pip
           python -m pip install -r requirements.txt -r requirements-dev.txt
       - name: Run signaling and remote-control protocol tests
-        working-directory: ARIX_SCREEN_SHARING
         run: python -m pytest -q test_signaling.py
