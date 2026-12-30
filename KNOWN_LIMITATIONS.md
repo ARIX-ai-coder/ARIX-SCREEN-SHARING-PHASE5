@@ -7,7 +7,7 @@
 
 **Functional**
 - Android 14+: after rotating the phone the picture is letter-boxed instead of resized (this WebRTC version's `changeCaptureFormat` would create a second VirtualDisplay, which Android 14 forbids). Fix = custom capturer using `VirtualDisplay.resize()`.
-- No audio. No remote control/input. Android 15 lets the user share a single app instead of the whole screen; the app does not prevent that choice.
+- No audio. Android 15 lets the user share a single app instead of the whole screen; the app does not prevent that choice. A backend consent-gated remote-control signaling foundation has been added, but Android sender UI, controller input integration, local grant enforcement, and physical-device touch testing remain pending.
 - Video only; capture profiles include Low/Balanced/High and an Ultra profile requesting up to 100 FPS. Actual FPS is device/receiver/network limited; the Ultra profile is not a 100 FPS guarantee. Bitrate adaptation is receiver-feedback based, but capture resolution/profile does not automatically change during a session.
 - Cross-network signaling/ICE configuration supports STUN and time-limited TURN credentials, but global connectivity is not verified until a public TURN relay is provisioned and tested across restrictive networks.
 - One viewer per session. Stopping always ends the session (new code needed). If the phone is offline when Stop is pressed, the server session lingers ≤ 2 minutes.
@@ -32,3 +32,9 @@ claiming the crash is resolved or the video stream works.
 missing `ACCESS_NETWORK_STATE`, which WebRTC's network monitor requires; it is added in 0.3.1 as the leading suspect.
 Still unverified. If it still crashes, capture `adb logcat -b crash -d` (or an Android bug report) and the exact
 `#00 pc ... base.apk!...so` lines; the `Log.i("ARIX", "WebRTC ...")` lines show the last step reached.
+
+
+## ARIX Fluid remote-control status (Milestone 10)
+- Backend protocol now supports sender-approved control requests, denial, input gating, sender revocation, and disconnect revocation.
+- This is not yet end-to-end Android remote control. The APK client must consume these events and independently enforce consent before dispatching Accessibility actions.
+- Screen analysis, live coordinate calibration, orientation remapping, controller controls, and two-Android-device validation remain pending.
