@@ -3,10 +3,10 @@
 Android phone → computer browser screen mirroring over WebRTC. The phone makes a six-digit code, you type it in the
 browser, and the browser shows the phone's screen live. Android **always** shows its own screen-capture permission dialog.
 
-> **Status (read this first):** backend and browser receiver are tested (see `TEST_REPORT.md`), including a full
-> WebRTC session against a *simulated* sender. The **Android app has never been built into an APK or run on a phone** —
-> the development sandbox had no Android SDK and no access to Google/Maven. Live phone-to-browser streaming is therefore
-> **NOT TESTED**. Build the APK (section 3) and run the checklist in `TEST_REPORT.md` before trusting it.
+> **Status (read this first):** GitHub Actions debug APK build #48 succeeded, including Gradle unit tests and APK artifact upload.
+> This confirms the Android source compiles in CI; it does **not** confirm real-device streaming or remote control. The backend
+> now has a consent-gated remote-control signaling foundation, but Android sender/controller integration and physical
+> Android-to-Android touch tests are still pending. See `MILESTONE_REMOTE_CONTROL.md` and `KNOWN_LIMITATIONS.md`.
 
 ```
 android/   Kotlin app: MediaProjection + foreground service + WebRTC sender + signaling client
@@ -39,8 +39,7 @@ Wi-Fi Direct is **not implemented**.
 Requirements: JDK 17, Android SDK Platform 35.
 - **Android Studio:** open the `android/` folder → sync → Run on a real device (Android 8.0+). 
 - **Command line:** `cd android && ./gradlew assembleDebug` → `android/app/build/outputs/apk/debug/app-debug.apk`
-- **No local Android tooling:** push this folder to a GitHub repo; `.github/workflows/ci.yml` builds and uploads the
-  debug APK as the artifact `arix-debug-apk` (Actions tab), and runs the unit tests.
+- **No local Android tooling:** push this folder to a GitHub repo; `.github/workflows/build-apk.yml` builds and uploads a debug APK artifact (Actions tab).
 
 Install: copy the APK to the phone and open it (allow "install unknown apps"), or `adb install app-debug.apk`.
 
