@@ -292,3 +292,86 @@ def test_turn_not_offered_without_secret(client, monkeypatch):
     s = new_session(client)
     with sender_ws(client, s) as snd:
         assert snd.receive_json()["ice_servers"] == []
+
+
+# --- consent-gated remote-control signaling ----------------------------------
+
+def test_control_requires_sender_approval_and_forwards_input(client):
+    s = new_session(client)
+    with sender_ws(client, s) as snd, receiver_ws(client, s) as rcv:
+        assert snd.receive_json()["type"] == "welcome"
+        assert rcv.receive_json()["type"] == "welcome"
+        assert snd.receive_json() == {"type": "paired"}
+        assert rcv.receive_json() == {"type": "paired"}
+
+        rcv.send_json({"type": "control_input", "action": "tap", "x": 0.5, "y": 0.5})
+        assert rcv.receive_json()["code"] == "control_not_granted"
+
+        rcv.send_json({"type": "control_request"})
+        request = snd.receive_json()
+        pending = rcv.receive_json()
+        assert request["type"] == "control_request"
+        assert pending["type"] == "control_request_pending"
+        assert request["request_id"] == pending["request_id"]
+
+        snd.send_json({"type": "control_decision", "request_id": request["request_id"], "accepted": True})
+        assert rcv.receive_json() == {"type": "control_granted"}
+        assert snd.receive_json() == {"type": "control_decision_recorded", "accepted": True}
+
+        rcv.send_json({"type": "control_input", "action": "tap", "x": 0.5, "y": 0.5})
+        assert snd.receive_json() == {"type": "control_input", "action": "tap", "x": 0.5, "y": 0.5}
+
+
+def test_control_denial_and_revoke_are_enforced(client):
+    s = new_session(client)
+    with sender_ws(client, s) as snd, receiver_ws(client, s) as rcv:
+        snd.receive_json(); rcv.receive_json()
+        snd.receive_json(); rcv.receive_json()
+
+        rcv.send_json({"type": "control_request"})
+        request = snd.receive_json()
+        rcv.receive_json()
+        snd.send_json({"type": "control_decision", "request_id": request["request_id"], "accepted": False})
+        assert rcv.receive_json() == {"type": "control_denied"}
+        assert snd.receive_json() == {"type": "control_decision_recorded", "accepted": False}
+
+        rcv.send_json({"type": "control_request"})
+        request = snd.receive_json()
+        rcv.receive_json()
+        snd.send_json({"type": "control_decision", "request_id": request["request_id"], "accepted": True})
+        assert rcv.receive_json() == {"type": "control_granted"}
+        snd.receive_json()
+
+        snd.send_json({"type": "control_revoke"})
+        assert rcv.receive_json() == {"type": "control_revoked", "reason": "sender_revoked"}
+        assert snd.receive_json() == {"type": "control_revoked", "reason": "sender_revoked"}
+        rcv.send_json({"type": "control_input", "action": "tap"})
+        assert rcv.receive_json()["code"] == "control_not_granted"
+
+
+def test_only_sender_can_approve_or_revoke_control(client):
+    s = new_session(client)
+    with sender_ws(client, s) as snd, receiver_ws(client, s) as rcv:
+        snd.receive_json(); rcv.receive_json()
+        snd.receive_json(); rcv.receive_json()
+        rcv.send_json({"type": "control_decision", "request_id": "fake", "accepted": True})
+        assert rcv.receive_json()["code"] == "control_role"
+        rcv.send_json({"type": "control_revoke"})
+        assert rcv.receive_json()["code"] == "control_role"
+
+
+def test_disconnect_revokes_active_control(client):
+    s = new_session(client)
+    with sender_ws(client, s) as snd:
+        snd.receive_json()
+        with receiver_ws(client, s) as rcv:
+            rcv.receive_json()
+            snd.receive_json()
+            rcv.receive_json()
+            rcv.send_json({"type": "control_request"})
+            request = snd.receive_json()
+            rcv.receive_json()
+            snd.send_json({"type": "control_decision", "request_id": request["request_id"], "accepted": True})
+            rcv.receive_json()
+            snd.receive_json()
+        assert snd.receive_json() == {"type": "control_revoked", "reason": "peer_disconnected"}
