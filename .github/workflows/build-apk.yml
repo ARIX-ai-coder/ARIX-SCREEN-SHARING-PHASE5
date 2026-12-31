@@ -19,6 +19,12 @@ jobs:
       - name: Apply remote-control request UX safeguards
         run: python3 scripts/patch_remote_control_ui.py
 
+      - name: Validate remote-control browser source
+        run: |
+          node --check ARIX_SCREEN_SHARING/web/app.js
+          grep -q 'type: "drag"' ARIX_SCREEN_SHARING/web/app.js
+          grep -q 'controlRequestPending' ARIX_SCREEN_SHARING/android/app/src/main/java/com/arix/screenshare/ScreenShareService.kt
+          grep -q 'fun drag(nx:' ARIX_SCREEN_SHARING/android/app/src/main/java/com/arix/screenshare/RemoteControlAccessibilityService.kt
       - name: Inspect Android source layout for ARIX Fluid integration
         run: |
           echo "=== ANDROID SOURCE FILES ==="
