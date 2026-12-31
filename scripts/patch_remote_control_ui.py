@@ -351,3 +351,49 @@ if "private var controlRequestTimeout: Runnable? = null" not in service:
     print("Added phone-side request expiry and stale-channel input isolation.")
 else:
     print("Phone-side request expiry already present; no duplicate patch.")
+
+
+
+# A late approval must not leave a dead pending request behind.
+service_path = Path("ARIX_SCREEN_SHARING/android/app/src/main/java/com/arix/screenshare/ScreenShareService.kt")
+service = service_path.read_text(encoding="utf-8")
+old = '''    private fun approveRemoteControl() {
+        if (!controlRequestPending) return
+        clearControlRequestTimeout()
+        if (stopping || sender?.peer?.iceConnectionState() !in setOf(PeerConnection.IceConnectionState.CONNECTED, PeerConnection.IceConnectionState.COMPLETED)) {
+            sendControlMessage("control_denied", "No active connected session")
+            return
+        }
+        if (controlChannel?.state() != DataChannel.State.OPEN) {
+            sendControlMessage("control_denied", "Control channel is not ready")
+            return
+        }
+        if (RemoteControlAccessibilityService.instance == null) {
+            sendControlMessage("control_denied", "Enable ARIX accessibility service first")
+            return
+        }
+        controlRequestPending = false
+        controlApproved = true'''
+new = '''    private fun approveRemoteControl() {
+        if (!controlRequestPending) return
+        val failure = when {
+            stopping || sender?.peer?.iceConnectionState() !in setOf(PeerConnection.IceConnectionState.CONNECTED, PeerConnection.IceConnectionState.COMPLETED) -> "No active connected session"
+            controlChannel?.state() != DataChannel.State.OPEN -> "Control channel is not ready"
+            RemoteControlAccessibilityService.instance == null -> "Enable ARIX accessibility service first"
+            else -> null
+        }
+        if (failure != null) {
+            clearControlRequestTimeout()
+            controlRequestPending = false
+            sendControlMessage("control_denied", failure)
+            (getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager).cancel(CONTROL_NOTIFICATION_ID)
+            return
+        }
+        clearControlRequestTimeout()
+        controlRequestPending = false
+        controlApproved = true'''
+if old in service:
+    service = service.replace(old, new, 1)
+elif "val failure = when {" not in service:
+    raise SystemExit("Approval validation block not found; patch aborted")
+service_path.write_text(service, encoding="utf-8")
