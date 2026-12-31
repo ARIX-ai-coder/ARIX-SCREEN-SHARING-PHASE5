@@ -16,6 +16,9 @@ jobs:
           unzip -oq "ARIX_SCREEN_SHARING_REMOTE_CONTROL_SOURCE (2).zip"
           test -f ARIX_SCREEN_SHARING/android/gradlew
 
+      - name: Apply remote-control request UX safeguards
+        run: python3 scripts/patch_remote_control_ui.py
+
       - name: Inspect Android source layout for ARIX Fluid integration
         run: |
           echo "=== ANDROID SOURCE FILES ==="
