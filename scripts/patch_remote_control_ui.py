@@ -73,3 +73,157 @@ if old not in source: raise SystemExit("Expected peer reset not found; patch abo
 source = source.replace(old, new, 1)
 path.write_text(source, encoding="utf-8")
 print("Patched remote-control request lifecycle safely.")
+
+
+# Add deliberate, consent-gated drag gestures and visible ARIX Fluid pointer feedback.
+access_path = Path("ARIX_SCREEN_SHARING/android/app/src/main/java/com/arix/screenshare/RemoteControlAccessibilityService.kt")
+access = access_path.read_text(encoding="utf-8")
+anchor = '''    fun insertText(value: String): Boolean {'''
+drag = '''    fun drag(nx: Double, ny: Double, endX: Double, endY: Double, durationMs: Long): Boolean {
+        if (nx !in 0.0..1.0 || ny !in 0.0..1.0 || endX !in 0.0..1.0 || endY !in 0.0..1.0) return false
+        if (durationMs !in 100L..1200L) return false
+        val (w, h) = screenSize()
+        val path = Path().apply {
+            moveTo((nx * w).toFloat(), (ny * h).toFloat())
+            lineTo((endX * w).toFloat(), (endY * h).toFloat())
+        }
+        val stroke = GestureDescription.StrokeDescription(path, 0, durationMs)
+        return dispatchGesture(GestureDescription.Builder().addStroke(stroke).build(), null, null)
+    }
+
+'''
+if "fun drag(nx:" not in access:
+    if anchor not in access: raise SystemExit("Accessibility insertion point missing")
+    access = access.replace(anchor, drag + anchor, 1)
+access_path.write_text(access, encoding="utf-8")
+
+service_path = Path("ARIX_SCREEN_SHARING/android/app/src/main/java/com/arix/screenshare/ScreenShareService.kt")
+service = service_path.read_text(encoding="utf-8")
+old = '''    @Volatile private var controlApproved = false
+    @Volatile private var controlChannel: DataChannel? = null'''
+new = '''    @Volatile private var controlApproved = false
+    @Volatile private var controlRequestPending = false
+    @Volatile private var controlChannel: DataChannel? = null'''
+if old in service: service = service.replace(old, new, 1)
+elif "controlRequestPending" not in service: raise SystemExit("Control state insertion point missing")
+
+old = '''            controlApproved = false
+            val dc = pc.createDataChannel("arix-control", DataChannel.Init())'''
+new = '''            controlApproved = false
+            controlRequestPending = false
+            val dc = pc.createDataChannel("arix-control", DataChannel.Init())'''
+if old in service: service = service.replace(old, new, 1)
+elif "controlRequestPending = false\n            val dc" not in service: raise SystemExit("Negotiation reset insertion point missing")
+
+old = '''                    "request_control" -> main.post { showControlRequestNotification() }'''
+new = '''                    "request_control" -> main.post {
+                        if (!stopping && !controlApproved && !controlRequestPending) {
+                            controlRequestPending = true
+                            showControlRequestNotification()
+                        }
+                    }'''
+if old in service: service = service.replace(old, new, 1)
+elif "controlRequestPending = true" not in service: raise SystemExit("Request handler insertion point missing")
+
+old = '''                    "scroll" -> if (controlApproved) main.post {
+                        RemoteControlAccessibilityService.instance?.scroll(msg.optDouble("x", -1.0), msg.optDouble("y", -1.0), msg.optBoolean("down", true))
+                    }
+                    "text" -> if (controlApproved) main.post {'''
+new = '''                    "scroll" -> if (controlApproved) main.post {
+                        RemoteControlAccessibilityService.instance?.scroll(msg.optDouble("x", -1.0), msg.optDouble("y", -1.0), msg.optBoolean("down", true))
+                    }
+                    "drag" -> if (controlApproved) main.post {
+                        RemoteControlAccessibilityService.instance?.drag(
+                            msg.optDouble("x", -1.0), msg.optDouble("y", -1.0),
+                            msg.optDouble("endX", -1.0), msg.optDouble("endY", -1.0),
+                            msg.optLong("durationMs", 350L).coerceIn(100L, 1200L)
+                        )
+                    }
+                    "text" -> if (controlApproved) main.post {'''
+if old in service: service = service.replace(old, new, 1)
+elif '"drag" -> if (controlApproved)' not in service: raise SystemExit("Drag dispatch insertion point missing")
+
+old = '''    private fun approveRemoteControl() {
+        if (stopping || sender?.peer?.iceConnectionState() !in setOf(PeerConnection.IceConnectionState.CONNECTED, PeerConnection.IceConnectionState.COMPLETED)) {'''
+new = '''    private fun approveRemoteControl() {
+        if (!controlRequestPending) return
+        if (stopping || sender?.peer?.iceConnectionState() !in setOf(PeerConnection.IceConnectionState.CONNECTED, PeerConnection.IceConnectionState.COMPLETED)) {'''
+if old in service: service = service.replace(old, new, 1)
+elif "private fun approveRemoteControl() {\n        if (!controlRequestPending)" not in service: raise SystemExit("Approval guard insertion point missing")
+
+old = '''        controlApproved = true
+        sendControlMessage("control_granted")'''
+new = '''        controlRequestPending = false
+        controlApproved = true
+        sendControlMessage("control_granted")'''
+if old in service: service = service.replace(old, new, 1)
+elif "controlRequestPending = false\n        controlApproved = true" not in service: raise SystemExit("Approval state insertion point missing")
+
+old = '''    private fun denyRemoteControl() {
+        controlApproved = false'''
+new = '''    private fun denyRemoteControl() {
+        controlRequestPending = false
+        controlApproved = false'''
+if old in service: service = service.replace(old, new, 1)
+elif "private fun denyRemoteControl() {\n        controlRequestPending = false" not in service: raise SystemExit("Deny state insertion point missing")
+
+old = '''    private fun revokeRemoteControl(reason: String) {
+        controlApproved = false'''
+new = '''    private fun revokeRemoteControl(reason: String) {
+        controlRequestPending = false
+        controlApproved = false'''
+if old in service: service = service.replace(old, new, 1)
+elif "private fun revokeRemoteControl(reason: String) {\n        controlRequestPending = false" not in service: raise SystemExit("Revoke state insertion point missing")
+
+service_path.write_text(service, encoding="utf-8")
+
+# Make pointer drags distinct from taps; show the ARIX Fluid cursor only as visible feedback.
+web_path = Path("ARIX_SCREEN_SHARING/web/app.js")
+web = web_path.read_text(encoding="utf-8")
+old = '''screenInputLayer.addEventListener("pointermove", e => {
+  moveTouchPointer(e.clientX, e.clientY, false);
+});
+screenInputLayer.addEventListener("pointerdown", e => {
+  moveTouchPointer(e.clientX, e.clientY, true);
+});
+screenInputLayer.addEventListener("click", e => {
+  moveTouchPointer(e.clientX, e.clientY, true);
+  if (!S.controlGranted) return;
+  const point = mapVideoPoint($("remoteVideo"), e.clientX, e.clientY);
+  if (point) sendControl({ type: "tap", ...point });
+});'''
+new = '''let fluidStart = null;
+let suppressFluidClick = false;
+screenInputLayer.addEventListener("pointermove", e => {
+  moveTouchPointer(e.clientX, e.clientY, !!fluidStart);
+});
+screenInputLayer.addEventListener("pointerdown", e => {
+  moveTouchPointer(e.clientX, e.clientY, true);
+  fluidStart = { x: e.clientX, y: e.clientY, at: performance.now(), id: e.pointerId };
+  try { screenInputLayer.setPointerCapture(e.pointerId); } catch (_) {}
+});
+screenInputLayer.addEventListener("pointerup", e => {
+  if (!fluidStart || fluidStart.id !== e.pointerId) return;
+  const start = fluidStart;
+  fluidStart = null;
+  const distance = Math.hypot(e.clientX - start.x, e.clientY - start.y);
+  if (!S.controlGranted || distance < 9) return;
+  const a = mapVideoPoint($("remoteVideo"), start.x, start.y);
+  const b = mapVideoPoint($("remoteVideo"), e.clientX, e.clientY);
+  if (a && b) {
+    suppressFluidClick = true;
+    sendControl({ type: "drag", ...a, endX: b.x, endY: b.y, durationMs: Math.max(120, Math.min(1200, Math.round(performance.now() - start.at))) });
+    setTimeout(() => { suppressFluidClick = false; }, 0);
+  }
+});
+screenInputLayer.addEventListener("pointercancel", () => { fluidStart = null; });
+screenInputLayer.addEventListener("click", e => {
+  moveTouchPointer(e.clientX, e.clientY, true);
+  if (suppressFluidClick || !S.controlGranted) return;
+  const point = mapVideoPoint($("remoteVideo"), e.clientX, e.clientY);
+  if (point) sendControl({ type: "tap", ...point });
+});'''
+if old not in web: raise SystemExit("Pointer event block not found; drag patch aborted")
+web = web.replace(old, new, 1)
+web_path.write_text(web, encoding="utf-8")
+print("Added consent-gated drag gestures, duplicate-request guard, and ARIX Fluid pointer feedback.")
