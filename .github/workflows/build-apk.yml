@@ -36,13 +36,13 @@ jobs:
           echo "===== SCREEN SHARE SERVICE REMAINDER ====="
           sed -n '300,760p' ARIX_SCREEN_SHARING/android/app/src/main/java/com/arix/screenshare/ScreenShareService.kt
           echo "===== MAIN ACTIVITY REMAINDER ====="
-          sed -n '250,620p' ARIX_SCREEN_SHARING/android/app/src/main/java/com/arix/screenshare/MainActivity.kt
+          sed -n '1,700p' ARIX_SCREEN_SHARING/android/app/src/main/java/com/arix/screenshare/MainActivity.kt
           echo "===== WEB FILES ====="
           find ARIX_SCREEN_SHARING/web -maxdepth 3 -type f | sort
           for file in ARIX_SCREEN_SHARING/web/*.js ARIX_SCREEN_SHARING/web/*.html; do
             [ -f "$file" ] || continue
             echo "===== $file ====="
-            sed -n '1,420p' "$file"
+            sed -n '1,1200p' "$file"
           done
 
       - name: Set up Java
