@@ -264,3 +264,90 @@ html = html.replace(
 )
 html_path.write_text(html, encoding="utf-8")
 print("Added visible ARIX Fluid cursor label and clear drag guidance.")
+
+
+
+# Expire unanswered phone-side requests and ignore messages from stale data channels.
+service_path = Path("ARIX_SCREEN_SHARING/android/app/src/main/java/com/arix/screenshare/ScreenShareService.kt")
+service = service_path.read_text(encoding="utf-8")
+if "private var controlRequestTimeout: Runnable? = null" not in service:
+    service = service.replace(
+        "    @Volatile private var controlRequestPending = false\n    @Volatile private var controlChannel: DataChannel? = null",
+        "    @Volatile private var controlRequestPending = false\n    private var controlRequestTimeout: Runnable? = null\n    @Volatile private var controlChannel: DataChannel? = null",
+        1
+    )
+    service = service.replace(
+        '''                    "request_control" -> main.post {
+                        if (!stopping && !controlApproved && !controlRequestPending) {
+                            controlRequestPending = true
+                            showControlRequestNotification()
+                        }
+                    }''',
+        '''                    "request_control" -> main.post {
+                        if (!stopping && !controlApproved && !controlRequestPending && channel === controlChannel) {
+                            controlRequestPending = true
+                            showControlRequestNotification()
+                            clearControlRequestTimeout()
+                            val timeout = Runnable {
+                                if (controlRequestPending) {
+                                    controlRequestPending = false
+                                    sendControlMessage("control_denied", "Phone approval request expired. Request again.")
+                                    (getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager).cancel(CONTROL_NOTIFICATION_ID)
+                                }
+                            }
+                            controlRequestTimeout = timeout
+                            main.postDelayed(timeout, 30_000L)
+                        }
+                    }''',
+        1
+    )
+    service = service.replace(
+        '''            override fun onStateChange() {
+                if (channel.state() == DataChannel.State.CLOSED) revokeRemoteControl("Control channel closed")
+            }
+            override fun onMessage(buffer: DataChannel.Buffer) {
+                if (buffer.binary || buffer.data.remaining() > 4096) return''',
+        '''            override fun onStateChange() {
+                if (channel === controlChannel && channel.state() == DataChannel.State.CLOSED) revokeRemoteControl("Control channel closed")
+            }
+            override fun onMessage(buffer: DataChannel.Buffer) {
+                if (channel !== controlChannel || buffer.binary || buffer.data.remaining() > 4096) return''',
+        1
+    )
+    service = service.replace(
+        '''    private fun approveRemoteControl() {
+        if (!controlRequestPending) return''',
+        '''    private fun approveRemoteControl() {
+        if (!controlRequestPending) return
+        clearControlRequestTimeout()''',
+        1
+    )
+    service = service.replace(
+        '''    private fun denyRemoteControl() {
+        controlRequestPending = false''',
+        '''    private fun denyRemoteControl() {
+        clearControlRequestTimeout()
+        controlRequestPending = false''',
+        1
+    )
+    service = service.replace(
+        '''    private fun revokeRemoteControl(reason: String) {
+        controlRequestPending = false''',
+        '''    private fun revokeRemoteControl(reason: String) {
+        clearControlRequestTimeout()
+        controlRequestPending = false''',
+        1
+    )
+    marker = '''    private fun revokeRemoteControl(reason: String) {'''
+    helper = '''    private fun clearControlRequestTimeout() {
+        controlRequestTimeout?.let { main.removeCallbacks(it) }
+        controlRequestTimeout = null
+    }
+
+'''
+    if marker not in service: raise SystemExit("Revoke helper insertion point missing")
+    service = service.replace(marker, helper + marker, 1)
+    service_path.write_text(service, encoding="utf-8")
+    print("Added phone-side request expiry and stale-channel input isolation.")
+else:
+    print("Phone-side request expiry already present; no duplicate patch.")
