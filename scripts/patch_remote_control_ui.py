@@ -227,3 +227,40 @@ if old not in web: raise SystemExit("Pointer event block not found; drag patch a
 web = web.replace(old, new, 1)
 web_path.write_text(web, encoding="utf-8")
 print("Added consent-gated drag gestures, duplicate-request guard, and ARIX Fluid pointer feedback.")
+
+
+
+# Give the remote cursor an explicit ARIX Fluid identity and explain drag support.
+const_style_path = Path("ARIX_SCREEN_SHARING/web/styles.css")
+css = const_style_path.read_text(encoding="utf-8")
+if ".touch-pointer" in css and "ARIX Fluid" not in css:
+    css += '''
+/* ARIX Fluid: visible pointer feedback for the operator; never a hidden phone overlay. */
+.touch-pointer::after {
+  content: "ARIX FLUID";
+  position: absolute;
+  left: 15px;
+  top: -9px;
+  color: #e7c16e;
+  font-size: 8px;
+  font-weight: 800;
+  letter-spacing: .12em;
+  white-space: nowrap;
+  text-shadow: 0 1px 5px #000;
+  pointer-events: none;
+}
+.touch-pointer {
+  box-shadow: 0 0 0 5px rgba(226, 184, 91, .12), 0 0 22px rgba(226, 184, 91, .5);
+}
+'''
+    const_style_path.write_text(css, encoding="utf-8")
+
+html_path = Path("ARIX_SCREEN_SHARING/web/index.html")
+html = html_path.read_text(encoding="utf-8")
+html = html.replace(
+    "Approved · click the live screen to tap · use the wheel to scroll",
+    "Approved · tap, drag, and scroll the live screen · ARIX Fluid shows your pointer",
+    1
+)
+html_path.write_text(html, encoding="utf-8")
+print("Added visible ARIX Fluid cursor label and clear drag guidance.")
