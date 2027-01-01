@@ -40,7 +40,7 @@
 
   <section id="workspace" class="workspace">
     <div class="workspace-head"><div><span class="overline">LIVE WORKSPACE</span><h2>Connected device</h2></div><span class="live-pill"><i></i> LIVE SESSION</span></div>
-    <div id="stage" class="stage hidden"><div class="video-surface"><video id="remoteVideo" autoplay playsinline muted></video><div id="screenInputLayer" class="screen-input-layer" aria-label="Remote phone screen click and scroll capture area"></div></div><div class="stagebar"><span><i class="live-dot"></i> ARIX LIVE SCREEN <b id="statsLine"></b></span><button id="fsBtn" class="fs">Fullscreen</button></div></div>
+    <div id="stage" class="stage hidden"><video id="remoteVideo" autoplay playsinline muted controls></video><div id="arixFluid" class="arix-fluid" aria-hidden="true"><span>ARIX FLUID</span></div><div class="stagebar"><span><i class="live-dot"></i> ARIX LIVE SCREEN <b id="statsLine"></b></span><button id="fsBtn" class="fs">Fullscreen</button></div></div>
     <section id="remoteControls" class="remote-panel hidden">
       <div class="remote-intro"><div class="remote-icon">⌖</div><div><span class="overline">OPTIONAL · PHONE APPROVAL REQUIRED</span><h3>Remote control</h3><p>Request permission on your phone before sending any input.</p></div></div>
       <div class="remote-actions"><button id="requestControl" class="outline-button">Request phone control <span>→</span></button><p id="controlState" class="state" role="status" aria-live="polite">Control is off until approved on your phone.</p></div>

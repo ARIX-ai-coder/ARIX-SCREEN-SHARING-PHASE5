@@ -74,3 +74,16 @@ access, no phone**. Anything involving those is NOT TESTED.
 |---|---|
 | Android 9 HONOR LLD-L21: app crashes when both devices connect (SIGABRT, network_thread) | FAIL (reported by user, build ≤ 0.3.0) |
 | Same device with 0.3.1 (ACCESS_NETWORK_STATE added) | NOT TESTED |
+
+
+## Privacy / stop-control patch (source-level checks)
+| Item | Result |
+|---|---|
+| Backend test suite after patch | PASS — 23/23 |
+| Browser JavaScript syntax | PASS — `node --check web/app.js` |
+| ARIX Fluid pointer element + animation styles | Source present; browser E2E NOT TESTED in this sandbox (Playwright package unavailable) |
+| Movable in-app Stop Streaming control | Source implemented; Android runtime NOT TESTED |
+| Existing foreground notification Stop action | Preserved in source; Android runtime NOT TESTED |
+| Remote-control duplicate-request guard and 30-second expiry | Source implemented; Android runtime NOT TESTED |
+| Android Gradle build | NOT TESTED — Gradle 8.9 download blocked because this sandbox cannot resolve `services.gradle.org` |
+| Play Protect warning clearance | NOT VERIFIED — exact warning and Play Protect review outcome are unavailable |

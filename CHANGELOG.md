@@ -34,3 +34,10 @@ New: `tests/e2e/` (Chromium + simulated sender), `.github/workflows/ci.yml`, `do
 - Redesigned the web receiver into a responsive professional workspace.
 - Improved click/scroll coordinate mapping for letterboxed video.
 - Preserved existing pairing and phone-approval control protocol.
+
+
+## Privacy and stop-control hardening
+- Added a movable in-app Stop Streaming control while a session is active; the existing foreground notification Stop action remains available.
+- Added explicit Accessibility and screen-capture disclosures; no overlay permission was added.
+- Added a 30-second timeout and duplicate-request guard for phone-side remote-control approval.
+- Restored a visible animated ARIX Fluid pointer feedback layer on the browser video stage.

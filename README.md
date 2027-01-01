@@ -3,10 +3,10 @@
 Android phone → computer browser screen mirroring over WebRTC. The phone makes a six-digit code, you type it in the
 browser, and the browser shows the phone's screen live. Android **always** shows its own screen-capture permission dialog.
 
-> **Status (read this first):** GitHub Actions debug APK build #48 succeeded, including Gradle unit tests and APK artifact upload.
-> This confirms the Android source compiles in CI; it does **not** confirm real-device streaming or remote control. The backend
-> now has a consent-gated remote-control signaling foundation, but Android sender/controller integration and physical
-> Android-to-Android touch tests are still pending. See `MILESTONE_REMOTE_CONTROL.md` and `KNOWN_LIMITATIONS.md`.
+> **Status (read this first):** backend and browser receiver are tested (see `TEST_REPORT.md`), including a full
+> WebRTC session against a *simulated* sender. The **Android app has never been built into an APK or run on a phone** —
+> the development sandbox had no Android SDK and no access to Google/Maven. Live phone-to-browser streaming is therefore
+> **NOT TESTED**. Build the APK (section 3) and run the checklist in `TEST_REPORT.md` before trusting it.
 
 ```
 android/   Kotlin app: MediaProjection + foreground service + WebRTC sender + signaling client
@@ -39,7 +39,8 @@ Wi-Fi Direct is **not implemented**.
 Requirements: JDK 17, Android SDK Platform 35.
 - **Android Studio:** open the `android/` folder → sync → Run on a real device (Android 8.0+). 
 - **Command line:** `cd android && ./gradlew assembleDebug` → `android/app/build/outputs/apk/debug/app-debug.apk`
-- **No local Android tooling:** push this folder to a GitHub repo; `.github/workflows/build-apk.yml` builds and uploads a debug APK artifact (Actions tab).
+- **No local Android tooling:** push this folder to a GitHub repo; `.github/workflows/ci.yml` builds and uploads the
+  debug APK as the artifact `arix-debug-apk` (Actions tab), and runs the unit tests.
 
 Install: copy the APK to the phone and open it (allow "install unknown apps"), or `adb install app-debug.apk`.
 
@@ -61,24 +62,13 @@ HONOR device, but it is not considered fixed until the new APK is installed and 
 Refreshing the browser tab and re-entering the code in the same tab resumes the session (the tab remembers a private token).
 A second browser cannot take over a code that is already in use.
 
-## 5. Global online mode (cross-network) — infrastructure required; real-world test pending
-The signaling protocol already delivers an ICE-server list to both peers. For users on different networks/countries,
-configure a publicly reachable TURN service (for example coturn) in addition to STUN. STUN alone cannot traverse
-some carrier-grade NATs, enterprise firewalls, or restrictive mobile networks.
-
-1. Put this backend behind HTTPS/WSS (`docs/deploy/Caddyfile.example`) on a globally reachable hostname.
-2. Deploy coturn on a public host with UDP and TCP relay ports reachable; configure a shared `use-auth-secret` value
-   as shown in `docs/deploy/coturn.conf.example`.
-3. Set `ARIX_STUN_URLS`, `ARIX_TURN_URLS`, `ARIX_TURN_SECRET`, and optionally `ARIX_TURN_TTL` on the backend host.
-   The TURN secret must remain server-side; peers receive short-lived HMAC credentials over the authenticated WebSocket.
-4. Include both UDP and TCP TURN URLs. TCP/TLS relay is important on networks that block UDP.
-5. Use the HTTPS backend address in the Android app and browser. Public plain HTTP is rejected by the app.
-
-The app's Ultra quality profile requests up to 100 capture/encode FPS. Actual delivered FPS is limited by the phone's
-refresh rate, MediaProjection/capture pipeline, hardware encoder, receiver display, thermal state, and available
-bandwidth. A 60 Hz screen cannot deliver 100 distinct screen updates per second. Ultra mode uses a 1280-pixel long
-side and an 8 Mbps ceiling; select Balanced/High on slower devices or networks. Verify with real devices in different
-countries before describing global connectivity or 100 FPS as production-guaranteed.
+## 5. Online mode (cross-network) — NOT TESTED
+1. Put the backend behind HTTPS/WSS (`docs/deploy/Caddyfile.example`).
+2. Run coturn with a shared secret (`docs/deploy/coturn.conf.example`).
+3. Start the backend with the variables from `backend/.env.example` (`ARIX_STUN_URLS`, `ARIX_TURN_URLS`, `ARIX_TURN_SECRET`).
+   The TURN secret stays on the server; peers receive short-lived HMAC credentials over the authenticated WebSocket only.
+4. Use `https://…` as the server address in the app (plain `http://` is refused for non-local addresses).
+Until a real cross-network test passes, do not rely on it.
 
 ## 6. Run the tests
 ```bash
@@ -94,3 +84,7 @@ cd ../../android && ./gradlew testDebugUnitTest          # Kotlin unit tests (ne
 - Pairing code: 6 digits, valid 5 min until claimed; the phone gets a secret sender token, the first browser to join gets a
   receiver token; no third party can join. Per-IP and global rate limits on code creation and failed joins; WebSocket origin check.
 - Offline LAN traffic is plain `ws://`/`http://` on your local network (not encrypted). Use HTTPS/WSS for anything beyond a trusted LAN. WebRTC media itself is always encrypted (DTLS-SRTP).
+
+
+## Privacy and permissions
+See [PRIVACY_AND_PERMISSIONS.md](PRIVACY_AND_PERMISSIONS.md) for the screen-capture, optional Accessibility, data-flow, and Stop/Revocation disclosures. Android system warnings are not suppressed or bypassed.

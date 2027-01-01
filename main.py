@@ -119,8 +119,6 @@ class Session:
     receiver: Optional[WebSocket] = None
     last_seen: float = 0.0
     ended: bool = False
-    control_request_id: Optional[str] = None
-    control_granted: bool = False
 
 
 sessions: Dict[str, Session] = {}
@@ -374,46 +372,6 @@ async def signaling(websocket: WebSocket, code: str, role: str):
             elif kind == "stop" and role == "sender":
                 await end_session(s, "sender_stopped")
                 return
-            elif kind == "control_request":
-                if role != "receiver":
-                    await safe_send(websocket, {"type": "error", "code": "control_role", "message": "Only the receiver can request remote control"})
-                elif other() is None:
-                    await safe_send(websocket, {"type": "error", "code": "peer_offline", "message": "The screen-sharing phone is not connected"})
-                elif s.control_granted or s.control_request_id is not None:
-                    await safe_send(websocket, {"type": "error", "code": "control_busy", "message": "A control request is already active or pending"})
-                else:
-                    request_id = secrets.token_urlsafe(12)
-                    s.control_request_id = request_id
-                    await safe_send(other(), {"type": "control_request", "request_id": request_id})
-                    await safe_send(websocket, {"type": "control_request_pending", "request_id": request_id})
-            elif kind == "control_decision":
-                if role != "sender":
-                    await safe_send(websocket, {"type": "error", "code": "control_role", "message": "Only the screen-sharing phone can approve control"})
-                elif not s.control_request_id or payload.get("request_id") != s.control_request_id or not isinstance(payload.get("accepted"), bool):
-                    await safe_send(websocket, {"type": "error", "code": "control_request_invalid", "message": "No matching pending request"})
-                else:
-                    accepted = payload["accepted"]
-                    s.control_request_id = None
-                    s.control_granted = accepted
-                    await safe_send(other(), {"type": "control_granted" if accepted else "control_denied"})
-                    await safe_send(websocket, {"type": "control_decision_recorded", "accepted": accepted})
-            elif kind == "control_revoke":
-                if role != "sender":
-                    await safe_send(websocket, {"type": "error", "code": "control_role", "message": "Only the screen-sharing phone can revoke control"})
-                else:
-                    s.control_request_id = None
-                    was_granted = s.control_granted
-                    s.control_granted = False
-                    if was_granted:
-                        await safe_send(other(), {"type": "control_revoked", "reason": "sender_revoked"})
-                    await safe_send(websocket, {"type": "control_revoked", "reason": "sender_revoked"})
-            elif kind == "control_input":
-                if role != "receiver":
-                    await safe_send(websocket, {"type": "error", "code": "control_role", "message": "Only the receiver can send control input"})
-                elif not s.control_granted:
-                    await safe_send(websocket, {"type": "error", "code": "control_not_granted", "message": "Remote control has not been approved"})
-                else:
-                    await safe_send(other(), payload)
             else:
                 await safe_send(other(), {"type": "signal", "from": role, "data": payload})
     except RuntimeError:
@@ -426,8 +384,4 @@ async def signaling(websocket: WebSocket, code: str, role: str):
             else:
                 s.receiver = None
             s.last_seen = time.time()
-            if s.control_granted or s.control_request_id is not None:
-                s.control_granted = False
-                s.control_request_id = None
-                await safe_send(other(), {"type": "control_revoked", "reason": "peer_disconnected"})
             await safe_send(other(), {"type": "peer_disconnected"})

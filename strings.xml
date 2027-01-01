@@ -1,1 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?><resources><string name="arix_accessibility_description">Allows remote taps, scrolling, and text insertion only after you approve a live ARIX session on your phone.</string></resources>
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="arix_accessibility_description">Optional ARIX remote-control service. When you enable it in Android Settings and approve a remote-control request on your phone, it can perform taps, scrolling, and insert text into the currently focused editable field during an active ARIX screen-sharing session. ARIX does not use this service to read passwords or collect accessibility event history. You can disable it any time in Android Accessibility settings or stop the sharing session.</string>
+</resources>
