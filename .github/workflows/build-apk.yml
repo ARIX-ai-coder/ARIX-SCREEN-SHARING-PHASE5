@@ -19,12 +19,17 @@ jobs:
       - name: Apply remote-control request UX safeguards
         run: python3 scripts/patch_remote_control_ui.py
 
+      - name: Run initial Android manifest and accessibility audit
+        run: |
+          python3 scripts/android_security_audit.py --root . --report ANDROID_SECURITY_AUDIT_SOURCE.txt
+
       - name: Validate remote-control browser source
         run: |
           node --check ARIX_SCREEN_SHARING/web/app.js
           grep -q 'type: "drag"' ARIX_SCREEN_SHARING/web/app.js
           grep -q 'controlRequestPending' ARIX_SCREEN_SHARING/android/app/src/main/java/com/arix/screenshare/ScreenShareService.kt
           grep -q 'fun drag(nx:' ARIX_SCREEN_SHARING/android/app/src/main/java/com/arix/screenshare/RemoteControlAccessibilityService.kt
+
       - name: Inspect Android source layout for ARIX Fluid integration
         run: |
           echo "=== ANDROID SOURCE FILES ==="
@@ -74,9 +79,25 @@ jobs:
           chmod +x gradlew
           ./gradlew --no-daemon testDebugUnitTest assembleDebug
 
+      - name: Audit permissions in final APK
+        run: |
+          python3 scripts/android_security_audit.py \
+            --root . \
+            --apk ARIX_SCREEN_SHARING/android/app/build/outputs/apk/debug/app-debug.apk \
+            --report ANDROID_SECURITY_AUDIT_FINAL_APK.txt
+
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: ARIX-SCREEN-SHARING-REMOTE-CONTROL-debug-apk
           path: ARIX_SCREEN_SHARING/android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+
+      - name: Upload Android security audit reports
+        uses: actions/upload-artifact@v4
+        with:
+          name: ARIX-ANDROID-SECURITY-AUDIT-TARGET-1
+          path: |
+            ANDROID_SECURITY_AUDIT_SOURCE.txt
+            ANDROID_SECURITY_AUDIT_FINAL_APK.txt
           if-no-files-found: error
