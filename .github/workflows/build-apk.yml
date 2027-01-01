@@ -37,27 +37,24 @@ jobs:
           echo "=== TEST SOURCE FILES ==="
           find ARIX_SCREEN_SHARING/android/app/src/test -type f 2>/dev/null | sort || true
 
-      - name: Export Android integration source for review
+      - name: Export Android network address and signalling source for review
         run: |
-          for file in MainActivity.kt SignalingClient.kt RemoteControlAccessibilityService.kt ScreenShareService.kt ScreenSender.kt; do
+          for file in ServerAddress.kt SignalingClient.kt MainActivity.kt ScreenShareService.kt; do
             path="ARIX_SCREEN_SHARING/android/app/src/main/java/com/arix/screenshare/$file"
             echo "===== $path ====="
-            sed -n '1,320p' "$path"
+            sed -n '1,760p' "$path"
           done
+          echo "===== ANDROID NETWORK SECURITY CONFIG FILES ====="
+          find ARIX_SCREEN_SHARING/android/app/src/main/res -type f \( -iname '*network*security*' -o -iname '*xml' \) -print
 
-      - name: Export remaining remote control and web protocol source
+      - name: Export backend transport and browser signalling source
         run: |
-          echo "===== SCREEN SHARE SERVICE REMAINDER ====="
-          sed -n '300,760p' ARIX_SCREEN_SHARING/android/app/src/main/java/com/arix/screenshare/ScreenShareService.kt
-          echo "===== MAIN ACTIVITY REMAINDER ====="
-          sed -n '1,700p' ARIX_SCREEN_SHARING/android/app/src/main/java/com/arix/screenshare/MainActivity.kt
-          echo "===== WEB FILES ====="
-          find ARIX_SCREEN_SHARING/web -maxdepth 3 -type f | sort
-          for file in ARIX_SCREEN_SHARING/web/*.js ARIX_SCREEN_SHARING/web/*.html; do
-            [ -f "$file" ] || continue
-            echo "===== $file ====="
-            sed -n '1,1200p' "$file"
-          done
+          echo "===== BACKEND SERVER ====="
+          sed -n '1,520p' main.py
+          echo "===== BROWSER APP ====="
+          sed -n '1,1400p' ARIX_SCREEN_SHARING/web/app.js
+          echo "===== BACKEND TESTS ====="
+          sed -n '1,520p' test_signaling.py
 
       - name: Set up Java
         uses: actions/setup-java@v4
